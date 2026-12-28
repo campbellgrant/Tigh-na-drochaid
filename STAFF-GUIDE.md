@@ -15,3 +15,6 @@ Edit config.js for categories and links. Edit app.js for activities. For every r
 
 ## Privacy and safety
 No application account, analytics or personal data collection. External sites have their own terms, cookies, possible charges and sign-in requirements. Staff should supervise browsing and calls; never put personal information or meeting links in this public repository. External resource links are suggested, not live-verified; check suitability, accessibility, costs and availability before deployment. Exercise is optional and staff supervised. No drawing is saved. Online resources are not cached. This is an initial prototype; test with staff and intended users before routine use.
+
+## Identity and printing
+Use the approved logo and app icons from the [branding folder](branding/README.md). Installed app and shortcut icons may be cached by Windows or Edge and may need reinstallation or shortcut recreation to show newly supplied icons. The home-screen logo updates with normal application releases.
