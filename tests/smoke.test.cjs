@@ -76,7 +76,7 @@ test('staff feedback rejects blank input and builds an anonymous plain-text summ
   const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
   const elements=new Map();
   for(const id of ['feedback','summary','message','current','change','review','clear','home-link','online-feedback-link','online-status','download','copy','print']) {
-    elements.set('#'+id,{value:'',error:'',textContent:'',handlers:{},addEventListener(type,fn){this.handlers[type]=fn},setCustomValidity(v){this.error=v},focus(){}});
+    elements.set('#'+id,{value:'',error:'',textContent:'',handlers:{},addEventListener(type,fn){const previous=this.handlers[type];this.handlers[type]=previous?e=>{previous(e);fn(e)}:fn},setCustomValidity(v){this.error=v},focus(){}});
   }
   const get=id=>elements.get('#'+id);
   get('feedback').reportValidity=()=>!get('current').error&&!get('change').error;
@@ -93,7 +93,7 @@ test('staff feedback rejects blank input and builds an anonymous plain-text summ
   ctx.navigator.onLine=true; prevented=false;
   get('online-feedback-link').handlers.click({preventDefault(){prevented=true;}});
   assert(!prevented);
-  get('feedback').handlers.input();
+  get('feedback').handlers.input({target:get('current')});
   ctx.window.confirm=()=>false;
   get('online-feedback-link').handlers.click({preventDefault(){prevented=true;}});
   assert(prevented,'Warn before leaving an edited offline worksheet');
