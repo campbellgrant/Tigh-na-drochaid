@@ -30,7 +30,12 @@ test('activity configuration is nonempty, unique and uses HTTPS resource links',
 });
 test('HTML references exist, and core scripts and controls are present', () => {
   const html=read('index.html');
-  for(const attr of html.matchAll(/(?:src|href)="([^"]+)"/g)) localAsset(attr[1]);
+  for(const attr of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
+    if (attr[1].startsWith('https://')) assert.equal(attr[1], 'https://tigh-na-drochaid-staff-register.gleamingtamarind3.chatgpt.site/', 'Only the approved reviewer dashboard link is allowed');
+    else localAsset(attr[1]);
+  }
+  assert.match(html, /id="product-backlog-link" href="https:\/\/tigh-na-drochaid-staff-register\.gleamingtamarind3\.chatgpt\.site\/" referrerpolicy="no-referrer" rel="noreferrer">Product backlog \(reviewers\)/);
+  assert(html.indexOf('id="product-backlog-link"') < html.indexOf('id="grid"'));
   for(const id of ['home','status','update','heading','grid','activity']) assert(html.includes('id="'+id+'"'),'Missing '+id);
   assert(html.includes('src="config.js"') && html.includes('src="app.js"'));
 });
@@ -58,7 +63,7 @@ test('staff feedback is linked separately from nine activities and precached', (
   assert.match(form, /href="\.\.\/index\.html"/);
   for (const [,url] of form.matchAll(/(?:src|href)="([^"]+)"/g)) {
     if (url.startsWith('https://')) {
-      assert.equal(url, 'https://tigh-na-drochaid-staff-register.gleamingtamarind3.chatgpt.site/submit/qxLz9LslfC0zA8cc-e3NWmweRrxIl8iy', 'Only the approved staff intake URL is allowed');
+      assert(['https://tigh-na-drochaid-staff-register.gleamingtamarind3.chatgpt.site/submit/qxLz9LslfC0zA8cc-e3NWmweRrxIl8iy','https://tigh-na-drochaid-staff-register.gleamingtamarind3.chatgpt.site/'].includes(url),'Only approved staff register links are allowed');
     } else localAsset(path.posix.normalize(path.posix.join('assets',url)));
   }
 });
@@ -75,7 +80,7 @@ test('staff feedback rejects blank input and builds an anonymous plain-text summ
   const html=read('assets/staff-feedback.html');
   const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
   const elements=new Map();
-  for(const id of ['feedback','summary','message','current','change','review','clear','home-link','online-feedback-link','online-status','download','copy','print']) {
+  for(const id of ['feedback','summary','message','current','change','review','clear','home-link','online-feedback-link','reviewer-backlog-link','online-status','download','copy','print']) {
     elements.set('#'+id,{value:'',error:'',textContent:'',handlers:{},addEventListener(type,fn){const previous=this.handlers[type];this.handlers[type]=previous?e=>{previous(e);fn(e)}:fn},setCustomValidity(v){this.error=v},focus(){}});
   }
   const get=id=>elements.get('#'+id);
@@ -90,9 +95,15 @@ test('staff feedback rejects blank input and builds an anonymous plain-text summ
   ctx.navigator.onLine=false;
   get('online-feedback-link').handlers.click({preventDefault(){prevented=true;}});
   assert(prevented); assert.match(get('online-status').textContent,/You are offline/);
+  prevented=false;
+  get('reviewer-backlog-link').handlers.click({preventDefault(){prevented=true;}});
+  assert(prevented,'Reviewer backlog should not navigate offline');
   ctx.navigator.onLine=true; prevented=false;
   get('online-feedback-link').handlers.click({preventDefault(){prevented=true;}});
   assert(!prevented);
+  get('reviewer-backlog-link').handlers.click({preventDefault(){prevented=true;}});
+  assert(!prevented);
+  assert.match(html, /id="reviewer-backlog-link" href="https:\/\/tigh-na-drochaid-staff-register\.gleamingtamarind3\.chatgpt\.site\/" referrerpolicy="no-referrer" rel="noreferrer">Private product backlog \(sign-in required\)/);
   get('feedback').handlers.input({target:get('current')});
   ctx.window.confirm=()=>false;
   get('online-feedback-link').handlers.click({preventDefault(){prevented=true;}});
@@ -111,4 +122,16 @@ test('staff feedback rejects blank input and builds an anonymous plain-text summ
   get('clear').handlers.click();
   assert.equal(get('current').value,'');
   assert.equal(get('summary').textContent,'Complete the form to prepare a feedback summary.');
+});
+
+test('home reviewer link stays available online and guards offline navigation', () => {
+  const source=read('app.js');
+  const handler=source.match(/\$\('product-backlog-link'\)\.addEventListener\('click',([\s\S]*?)\);window\.addEventListener\('online'/);
+  assert(handler,'Missing online navigation guard');
+  const status={textContent:''};let prevented=false;
+  const ctx=vm.createContext({navigator:{onLine:false},$:id=>{assert.equal(id,'status');return status}});
+  const fn=vm.runInContext('('+handler[1]+')',ctx);
+  fn({preventDefault(){prevented=true}});
+  assert(prevented);assert.match(status.textContent,/requires internet/);
+  prevented=false;ctx.navigator.onLine=true;fn({preventDefault(){prevented=true}});assert(!prevented);
 });
