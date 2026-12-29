@@ -2,7 +2,7 @@
 
 We want this activity screen to support your work and bring enjoyment to people using the centre. The current menu is a starting point, not a finished product.
 
-In the development preview, choose **Staff feedback** beside the online/offline status, or open the [staff feedback form](../assets/staff-feedback.html). Staff can review, download, copy or print an anonymous note. Nothing is transmitted or stored by the application. Share the completed anonymous feedback through the centre's agreed private staff channel with the Product Owner. No GitHub account is required. Automatic private intake remains a proposal until a suitable channel is agreed. Only the development version is approved for this feature so far.
+In the development preview, choose **Staff feedback** beside the online/offline status, or open the [staff feedback form](../assets/staff-feedback.html). Choose **Submit staff feedback online**: no account is needed, and the submission is recorded automatically in the private product backlog. Alternatively use the offline worksheet to review, download, copy or print an anonymous note and share it through the agreed private staff channel; the worksheet itself transmits and stores nothing. The online intake URL is public, but feedback and backlog review require the approved reviewer account. Only the development version is approved for this feature so far.
 
 **Please don't include names, contact details, health information, identifiable stories or photographs of service users.** Describe general needs and observed problems.
 
