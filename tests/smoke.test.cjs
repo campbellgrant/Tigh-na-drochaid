@@ -14,7 +14,7 @@ function localAsset(url) {
 test('activity configuration is nonempty, unique and uses HTTPS resource links', () => {
   const sandbox={window:{}}; vm.runInNewContext(read('config.js'),sandbox,{timeout:1000});
   const activities=sandbox.window.activities;
-  assert(Array.isArray(activities) && activities.length >= 1);
+  assert(Array.isArray(activities) && activities.length === 9, 'Preserve nine activity tiles');
   const titles=new Set();
   for(const a of activities) {
     assert(typeof a.title==='string' && a.title.trim());
@@ -48,11 +48,51 @@ test('service worker precache covers core UI, scripts, and manifest icons', () =
   const assets=[...match[1].matchAll(/['"]([^'"]+)['"]/g)].map(m=>m[1].replace(/^\.\//,''));
   for(const file of assets) localAsset(file||'./');
   const m=JSON.parse(read('manifest.webmanifest'));
-  for(const required of ['index.html','app.js','config.js','manifest.webmanifest',...m.icons.map(i=>i.src)]) assert(assets.includes(required),'Not precached: '+required);
+  for(const required of ['index.html','app.js','config.js','manifest.webmanifest','assets/staff-feedback.html',...m.icons.map(i=>i.src)]) assert(assets.includes(required),'Not precached: '+required);
+});
+test('staff feedback is linked separately from nine activities and precached', () => {
+  const html=read('index.html');
+  assert.match(html, /id="staff-feedback-link" href="assets\/staff-feedback\.html"/);
+  assert(html.indexOf('id="staff-feedback-link"') < html.indexOf('id="grid"'));
+  const form=read('assets/staff-feedback.html');
+  assert.match(form, /href="\.\.\/index\.html"/);
+  for (const [,url] of form.matchAll(/(?:src|href)="([^"]+)"/g)) {
+    localAsset(path.posix.normalize(path.posix.join('assets',url)));
+  }
 });
 test('staff feedback form is standalone and offers manual export, not network submission', () => {
-  const html=read('docs/staff-feedback.html');
+  const html=read('assets/staff-feedback.html');
   assert(!/<form[^>]+action\s*=/i.test(html));
-  assert(!/(?:fetch\(|XMLHttpRequest|<script[^>]+src=|localStorage|sessionStorage)/.test(html));
-  assert(html.includes('Download feedback') && html.includes('Print feedback'));
+  assert(!/(?:fetch\(|XMLHttpRequest|sendBeacon|<script[^>]+src=|localStorage|sessionStorage|document\.cookie)/.test(html));
+  assert(html.includes("connect-src 'none'") && html.includes("form-action 'none'"));
+  assert(html.includes('autocomplete="off"'));
+  for(const label of ['Review feedback','Download feedback','Copy feedback','Print feedback','Clear form']) assert(html.includes(label));
+  assert(html.includes('Keep feedback anonymous'));
+});
+test('staff feedback rejects blank input and builds an anonymous plain-text summary', () => {
+  const html=read('assets/staff-feedback.html');
+  const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
+  const elements=new Map();
+  for(const id of ['feedback','summary','message','current','change','review','clear','home-link','download','copy','print']) {
+    elements.set('#'+id,{value:'',error:'',textContent:'',handlers:{},addEventListener(type,fn){this.handlers[type]=fn},setCustomValidity(v){this.error=v},focus(){}});
+  }
+  const get=id=>elements.get('#'+id);
+  get('feedback').reportValidity=()=>!get('current').error&&!get('change').error;
+  get('feedback').reset=()=>{get('current').value='';get('change').value='';};
+  let copied, printed=0;
+  const ctx=vm.createContext({document:{querySelector:s=>elements.get(s)},FormData:class{*[Symbol.iterator](){yield ['Activity','Puzzles'];yield ['Current situation',get('current').value];yield ['Suggested change or what to keep',get('change').value];}},navigator:{clipboard:{async writeText(t){copied=t;}}},window:{confirm:()=>true,print:()=>printed++}});
+  vm.runInContext(script,ctx,{timeout:1000});
+  get('current').value='  ';get('change').value='Larger choices';
+  assert.equal(vm.runInContext('note()',ctx),null);
+  get('current').value='Small answer buttons';
+  const note=vm.runInContext('note()',ctx);
+  assert.match(note,/anonymous staff feedback/);
+  assert.match(note,/Small answer buttons/);
+  assert.match(note,/Larger choices/);
+  assert.equal(get('summary').textContent,note);
+  get('print').handlers.click();
+  assert.equal(printed,1);
+  get('clear').handlers.click();
+  assert.equal(get('current').value,'');
+  assert.equal(get('summary').textContent,'Complete the form to prepare a feedback summary.');
 });

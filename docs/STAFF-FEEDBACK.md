@@ -2,7 +2,7 @@
 
 We want this activity screen to support your work and bring enjoyment to people using the centre. The current menu is a starting point, not a finished product.
 
-Use the standalone [staff feedback form](staff-feedback.html) (download and open in a browser), or print this worksheet. Neither sends information automatically. Share the completed anonymous feedback through the centre's agreed private staff channel with the Product Owner. No GitHub account is required. The online form and linked private intake remain proposals until a suitable channel is agreed.
+In the development preview, choose **Staff feedback** beside the online/offline status, or open the [staff feedback form](../assets/staff-feedback.html). Staff can review, download, copy or print an anonymous note. Nothing is transmitted or stored by the application. Share the completed anonymous feedback through the centre's agreed private staff channel with the Product Owner. No GitHub account is required. Automatic private intake remains a proposal until a suitable channel is agreed. Only the development version is approved for this feature so far.
 
 **Please don't include names, contact details, health information, identifiable stories or photographs of service users.** Describe general needs and observed problems.
 
