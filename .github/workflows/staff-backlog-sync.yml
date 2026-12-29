@@ -1,0 +1,117 @@
+name: Staff backlog synchronisation
+
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+  issues:
+    types: [closed, reopened, labeled, unlabeled]
+
+permissions:
+  issues: write
+  id-token: write
+
+concurrency:
+  group: staff-backlog-sync
+  cancel-in-progress: false
+
+jobs:
+  synchronise:
+    if: github.repository == 'campbellgrant/Tigh-na-drochaid' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Create approved issues and reconcile their statuses
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          import json, os, sys, urllib.request, urllib.parse, urllib.error
+          SITE = 'https://tigh-na-drochaid-staff-register.gleamingtamarind3.chatgpt.site/api/github-sync'
+          REPO = 'https://api.github.com/repos/campbellgrant/Tigh-na-drochaid'
+          MARKER = '<!-- tnd-staff-register:FB-{} -->'
+          LABELS = {'tnd:in-development':'0075ca','tnd:testing':'a2eeef','tnd:deferred':'d4c5f9'}
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+          opener = urllib.request.build_opener(NoRedirect())
+          def call(url, token, method='GET', data=None):
+              headers={'Authorization':'Bearer '+token,'Accept':'application/json','User-Agent':'Tigh-na-Drochaid-backlog-sync'}
+              if url.startswith(REPO):
+                  headers['Accept']='application/vnd.github+json'
+                  headers['X-GitHub-Api-Version']='2022-11-28'
+              if data is not None:
+                  headers['Content-Type']='application/json'
+              req=urllib.request.Request(url, data=None if data is None else json.dumps(data).encode(), headers=headers, method=method)
+              with opener.open(req, timeout=20) as res:
+                  return json.load(res)
+          def site(method='GET', data=None):
+              # Obtain a fresh job identity for each request; do not log the token.
+              url=os.environ['ACTIONS_ID_TOKEN_REQUEST_URL']
+              oidc=call(url+('&' if '?' in url else '?')+urllib.parse.urlencode({'audience':SITE}),os.environ['ACTIONS_ID_TOKEN_REQUEST_TOKEN'])['value']
+              return call(SITE,oidc,method,data)
+          def gh(path, method='GET', data=None):
+              return call(REPO+path,os.environ['GH_TOKEN'],method,data)
+          def pages(path):
+              for page in range(1,101):
+                  batch=gh(path+('&' if '?' in path else '?')+'per_page=100&page='+str(page))
+                  yield from batch
+                  if len(batch)<100: return
+              raise RuntimeError('Pagination limit reached')
+          def status(issue):
+              if issue['state']=='closed':
+                  return 'Declined' if issue.get('state_reason')=='not_planned' else 'Completed'
+              labels={l['name'] for l in issue.get('labels',[])}
+              if 'tnd:deferred' in labels: return 'Deferred'
+              if 'tnd:testing' in labels: return 'Testing'
+              if 'tnd:in-development' in labels: return 'In development'
+              return 'Planned'
+          def sync(item, url='', state='', error=''):
+              site('POST',{'id':item['id'],'url':url,'status':state,'error':error})
+          def main():
+              items=site()['items']
+              pending=[i for i in items if not i['url']]
+              existing=list(pages('/issues?state=all')) if pending else []
+              if pending:
+                  labels={l['name'] for l in pages('/labels')}
+                  for name,color in LABELS.items():
+                      if name not in labels:
+                          gh('/labels','POST',{'name':name,'color':color})
+              failures=0
+              for item in items:
+                  issue=None
+                  url=item['url']
+                  error='GitHub issue read failed' if url else 'GitHub issue creation failed'
+                  try:
+                      if url:
+                          number=int(url.rsplit('/',1)[-1])
+                          issue=gh('/issues/'+str(number))
+                          if 'pull_request' in issue: raise RuntimeError('Not an issue')
+                      else:
+                          marker=MARKER.format(item['id'])
+                          matches=[i for i in existing if 'pull_request' not in i and marker in (i.get('body') or '') and i.get('user',{}).get('login')=='github-actions[bot]']
+                          if len(matches)>1:
+                              error='GitHub issue is missing or ambiguous'
+                              raise RuntimeError('Duplicate marker')
+                          if matches:
+                              issue=matches[0]
+                          else:
+                              # Only the approved title/body and opaque feedback reference go public.
+                              issue=gh('/issues','POST',{'title':item['title'],'body':item['body']+'\n\n'+marker})
+                              existing.append(issue)
+                      error='Sync write failed'
+                      url='https://github.com/campbellgrant/Tigh-na-drochaid/issues/'+str(issue['number'])
+                      sync(item,url,status(issue))
+                      print('Synchronised FB-'+str(item['id'])+' with issue #'+str(issue['number']))
+                  except Exception:
+                      failures+=1
+                      try: sync(item,item['url'],error=error)
+                      except Exception: pass
+                      print('Synchronisation failed for FB-'+str(item['id'])+'; see private backlog.')
+              if failures: sys.exit(1)
+              print('Synchronisation complete.')
+          if __name__=='__main__':
+              try: main()
+              except Exception:
+                  print('Synchronisation aborted; check workflow identity, permissions and site availability.')
+                  sys.exit(1)
