@@ -57,10 +57,12 @@ test('staff feedback is linked separately from nine activities and precached', (
   const form=read('assets/staff-feedback.html');
   assert.match(form, /href="\.\.\/index\.html"/);
   for (const [,url] of form.matchAll(/(?:src|href)="([^"]+)"/g)) {
-    localAsset(path.posix.normalize(path.posix.join('assets',url)));
+    if (url.startsWith('https://')) {
+      assert.equal(url, 'https://tigh-na-drochaid-staff-register.gleamingtamarind3.chatgpt.site/submit/qxLz9LslfC0zA8cc-e3NWmweRrxIl8iy', 'Only the approved staff intake URL is allowed');
+    } else localAsset(path.posix.normalize(path.posix.join('assets',url)));
   }
 });
-test('staff feedback form is standalone and offers manual export, not network submission', () => {
+test('offline worksheet offers manual export, not automatic network submission', () => {
   const html=read('assets/staff-feedback.html');
   assert(!/<form[^>]+action\s*=/i.test(html));
   assert(!/(?:fetch\(|XMLHttpRequest|sendBeacon|<script[^>]+src=|localStorage|sessionStorage|document\.cookie)/.test(html));
@@ -73,15 +75,29 @@ test('staff feedback rejects blank input and builds an anonymous plain-text summ
   const html=read('assets/staff-feedback.html');
   const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
   const elements=new Map();
-  for(const id of ['feedback','summary','message','current','change','review','clear','home-link','download','copy','print']) {
-    elements.set('#'+id,{value:'',error:'',textContent:'',handlers:{},addEventListener(type,fn){this.handlers[type]=fn},setCustomValidity(v){this.error=v},focus(){}});
+  for(const id of ['feedback','summary','message','current','change','review','clear','home-link','online-feedback-link','online-status','download','copy','print']) {
+    elements.set('#'+id,{value:'',error:'',textContent:'',handlers:{},addEventListener(type,fn){const previous=this.handlers[type];this.handlers[type]=previous?e=>{previous(e);fn(e)}:fn},setCustomValidity(v){this.error=v},focus(){}});
   }
   const get=id=>elements.get('#'+id);
   get('feedback').reportValidity=()=>!get('current').error&&!get('change').error;
   get('feedback').reset=()=>{get('current').value='';get('change').value='';};
   let copied, printed=0;
-  const ctx=vm.createContext({document:{querySelector:s=>elements.get(s)},FormData:class{*[Symbol.iterator](){yield ['Activity','Puzzles'];yield ['Current situation',get('current').value];yield ['Suggested change or what to keep',get('change').value];}},navigator:{clipboard:{async writeText(t){copied=t;}}},window:{confirm:()=>true,print:()=>printed++}});
+  const ctx=vm.createContext({document:{querySelector:s=>elements.get(s)},FormData:class{*[Symbol.iterator](){yield ['Activity','Puzzles'];yield ['Current situation',get('current').value];yield ['Suggested change or what to keep',get('change').value];}},navigator:{onLine:true,clipboard:{async writeText(t){copied=t;}}},window:{confirm:()=>true,print:()=>printed++}});
   vm.runInContext(script,ctx,{timeout:1000});
+  assert.match(html, /id="online-feedback-link" href="https:\/\/tigh-na-drochaid-staff-register\.gleamingtamarind3\.chatgpt\.site\/submit\/[A-Za-z0-9_-]+" referrerpolicy="no-referrer" rel="noreferrer"/);
+  assert.match(html, /Offline feedback worksheet/);
+  let prevented=false;
+  ctx.navigator.onLine=false;
+  get('online-feedback-link').handlers.click({preventDefault(){prevented=true;}});
+  assert(prevented); assert.match(get('online-status').textContent,/You are offline/);
+  ctx.navigator.onLine=true; prevented=false;
+  get('online-feedback-link').handlers.click({preventDefault(){prevented=true;}});
+  assert(!prevented);
+  get('feedback').handlers.input({target:get('current')});
+  ctx.window.confirm=()=>false;
+  get('online-feedback-link').handlers.click({preventDefault(){prevented=true;}});
+  assert(prevented,'Warn before leaving an edited offline worksheet');
+  ctx.window.confirm=()=>true;
   get('current').value='  ';get('change').value='Larger choices';
   assert.equal(vm.runInContext('note()',ctx),null);
   get('current').value='Small answer buttons';

@@ -18,7 +18,7 @@ From repository root:
 - npm test
 - python3 -m http.server 8000
 - Open http://localhost:8000/ (offline service workers need localhost or HTTPS; opening the production app via file:// is not a valid PWA test).
-- The feedback form is linked from the activity home screen and can be opened locally from assets/staff-feedback.html. It transmits nothing. Download/copy/print a note and send through the centre's agreed private channel. Do not submit raw notes to GitHub.
+- The feedback page is linked from the activity home screen. Choose Submit staff feedback online to open the separate, no-account intake form; its submissions enter the private product backlog. The offline worksheet can instead be used locally from assets/staff-feedback.html; it does not send anything. Download/copy/print a note and share through the agreed private channel. Do not submit raw notes to GitHub.
 - To review on an iPad, open the isolated development preview. It refreshes from development twice an hour and can be dispatched manually in the preview repository. Never repoint production GitHub Pages to development. Use synthetic non-sensitive content for preview.
 
 ## Release checklist

@@ -19,7 +19,7 @@ Run npm run check and npm test. The initial suite verifies JavaScript syntax, co
 | External services | Appropriate content, sign-in/privacy, close or return, kiosk restrictions and camera/mic permission | Untested |
 | Audio | Staff control volume; no unintended autoplay or unexpectedly loud output | Untested |
 | Recovery | Approved rollback, power short-press/admin account, reboot, network restoration | Untested |
-| Staff feedback | No network transmission or storage by default; export/print returns anonymous summary | Integrated form: test validation, review, clear, return to Home, offline navigation, and copy/download/print on iPad and staff account. |
+| Staff feedback | Online link opens separate anonymous intake; offline worksheet does not transmit or store data; export/print returns anonymous summary | Test online link and automatic backlog intake (no account); offline link guard, validation, review, clear, return to Home, and copy/download/print. Retest on iPad and the staff-account Hub. |
 | Privacy | No confidential information in repo, printed exports, content or analytics; no unauthorised assets | Review each release |
 
 For each execution record date, device/account/browser, release commit, result (pass/fail/blocked/not run), non-identifying notes, and responsible reviewer. Report failures as GitHub issues without confidential details.
