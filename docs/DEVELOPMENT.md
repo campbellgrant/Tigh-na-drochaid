@@ -4,7 +4,7 @@
 - main is production, currently deploying automatically through GitHub Pages.
 - development is integration/review; create short-lived branches off development named feature/<issue>-short-title or fix/<issue>-short-title.
 - PRs into development must include tests and acceptance criteria. A release PR from development to main must be explicitly approved by Campbell; never merge it automatically. Do not use production as a test environment.
-- Branch protection and a separate hosted preview are not yet configured; task #1 tracks this. The draft foundation PR does not activate changes on main.
+- The separate [hosted development preview](https://campbellgrant.github.io/Tigh-na-drochaid-dev/) is configured; branch protection is tracked in issue #1. Production remains on main.
 
 ## Codex setup (owner action)
 1. Open Codex on web or desktop and create a cloud environment for campbellgrant/Tigh-na-drochaid; select development and apply repo instructions in AGENTS.md.
@@ -18,8 +18,8 @@ From repository root:
 - npm test
 - python3 -m http.server 8000
 - Open http://localhost:8000/ (offline service workers need localhost or HTTPS; opening the production app via file:// is not a valid PWA test).
-- The feedback form is deliberately standalone and can be opened locally from docs/staff-feedback.html. It transmits nothing. Download/copy/print a note and send through the centre's agreed private channel. Do not submit raw notes to GitHub.
-- To review on an iPad remotely, establish an isolated preview deployment (issue #1); never repoint production GitHub Pages to development. Use synthetic non-sensitive content for preview.
+- The feedback form is linked from the activity home screen and can be opened locally from assets/staff-feedback.html. It transmits nothing. Download/copy/print a note and send through the centre's agreed private channel. Do not submit raw notes to GitHub.
+- To review on an iPad, open the isolated development preview. It refreshes from development twice an hour and can be dispatched manually in the preview repository. Never repoint production GitHub Pages to development. Use synthetic non-sensitive content for preview.
 
 ## Release checklist
 - Confirm approved issues, PR diff and test results; review physical Hub where appropriate.
